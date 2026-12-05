@@ -18,7 +18,9 @@ aborting before any write:
 - Entry counts must equal EXPECTED_COUNTS (no env var bypasses this).
 - A non-empty prune set (DB rows absent from the JSON) aborts unless
   ALLOW_SEED_PRUNE=1 — the escape hatch for a deliberate, pinned migration.
-Attribute and image edits stay freely allowed; only membership is gated.
+Attribute and image edits stay freely allowed; only membership is gated. To
+change the name players see, set a character's `display_name`: an attribute
+edit, so `name` (identity and schedule input) never moves.
 """
 
 import asyncio
@@ -64,6 +66,11 @@ def load_category(name: str) -> list[dict]:
 
 
 CHARACTERS: list[dict] = load_category("characters")
+# `display_name` is optional in characters.json (a player-facing override of the
+# frozen `name`). Default it to None so every row carries the key, for the same
+# multi-row VALUES reason as PICTOS' `image` below.
+for _c in CHARACTERS:
+    _c.setdefault("display_name", None)
 PICTOS: list[dict] = load_category("pictos")
 # `image` is optional in pictos.json and populated incrementally (R5b). Default it
 # to None so every row carries the key — pg_insert().values() requires a consistent
@@ -238,6 +245,11 @@ def validate_characters(rows: list[dict]) -> None:
     validate_weapons). gender/role/category reuse the Character* Literals; element
     reuses the shared Element taxonomy. element may be empty; affiliation is non-empty
     by convention ("Independent" is the explicit no-faction sentinel).
+
+    display_name is optional; when set it must be a trimmed, non-empty string that
+    fits the column and differs from `name`. Every label (display_name, else
+    name) must be unique ignoring case, or the dropdown would show two
+    indistinguishable entries.
     """
     enums = {
         "gender": set(get_args(CharacterGender)),
@@ -246,9 +258,27 @@ def validate_characters(rows: list[dict]) -> None:
     }
     elements = set(get_args(Element))
     affiliations = set(get_args(CharacterAffiliation))
+    seen_labels: dict[str, str] = {}
 
     for r in rows:
         name = r.get("name", "<unnamed>")
+        display = r.get("display_name")
+        if display is not None:
+            if not isinstance(display, str) or not display.strip() or display != display.strip():
+                raise ValueError(
+                    f"{name}: display_name must be a trimmed, non-empty string, got {display!r}"
+                )
+            if len(display) > 64:
+                raise ValueError(f"{name}: display_name is longer than 64 characters")
+            if display == name:
+                raise ValueError(f"{name}: display_name equals name; remove it")
+        label = display or name
+        if label.casefold() in seen_labels:
+            raise ValueError(
+                f"{name}: players would see {label!r}, already shown for "
+                f"{seen_labels[label.casefold()]}"
+            )
+        seen_labels[label.casefold()] = name
         for field, allowed in enums.items():
             if r[field] not in allowed:
                 raise ValueError(f"{name}: invalid {field}={r[field]!r}")
@@ -328,6 +358,7 @@ async def upsert_characters(conn) -> dict[str, int]:
     stmt = stmt.on_conflict_do_update(
         index_elements=[Character.name],
         set_={
+            "display_name": stmt.excluded.display_name,
             "gender": stmt.excluded.gender,
             "role": stmt.excluded.role,
             "weapon": stmt.excluded.weapon,

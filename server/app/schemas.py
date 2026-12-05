@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
 # Full in-game element taxonomy, shared by Weapon (scalar) and Character
@@ -30,12 +30,16 @@ class CharacterRead(BaseModel):
     the schema layer — mirroring WeaponRead/PictoRead. weapon and zone stay open
     (str); element/affiliation stay list[str] (their closed sets are enforced in
     the seed via get_args, like scaling_stats/stats).
+
+    `name` is what players see: Character.label (display_name when set, else the
+    frozen identity name). It is read through `label` first so every response
+    built from an ORM row gets it without each call site remembering to.
     """
 
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    name: str
+    name: str = Field(validation_alias=AliasChoices("label", "name"))
     gender: CharacterGender
     role: CharacterRole
     weapon: str

@@ -10,7 +10,8 @@ Fields appear in schema order:
 
 | Field | Type | Maps to |
 |---|---|---|
-| `name` | string | `characters.name` (unique) |
+| `name` | string | `characters.name` (unique) — identity key and schedule input; never edit while live |
+| `display_name` | string, optional | `characters.display_name` — shown to players instead of `name` (see [README.md](README.md#seeding-model)) |
 | `gender` | string | `characters.gender` — `male` \| `female` \| `unknown` |
 | `role` | string (closed set) | `characters.role` (NOT NULL) — gameplay role |
 | `weapon` | string | `characters.weapon` (NOT NULL) |

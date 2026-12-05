@@ -159,3 +159,58 @@ def test_reveal_loss_unlocks_with_max_distinct_guesses():
     wrong_ids = [c.id for c in roster if c.id != answer.id][:CLASSIC_MAX_GUESSES]
     resp = run(reveal(RevealRequest(guess_ids=wrong_ids), db=FakeSession(roster)))
     assert resp.id == answer.id
+
+
+def test_display_name_is_what_players_see(monkeypatch):
+    # display_name replaces name in every character payload: the roster list,
+    # yesterday's answer, a guess echo and the reveal. Fresh instances, so the
+    # shared ROSTER stays untouched.
+    day = LAUNCH_DATE + timedelta(days=10)
+    _freeze_today(monkeypatch, day)
+    roster = [
+        _char(1, "Renoir", display_name="Painted Renoir"),
+        _char(2, "Renoir Dessendre"),
+        _char(3, "Lune"),
+    ]
+    names = tuple(c.name for c in roster)
+
+    resp = run(today(db=FakeSession(roster)))
+    assert {c.id: c.name for c in resp.characters} == {
+        1: "Painted Renoir",
+        2: "Renoir Dessendre",
+        3: "Lune",
+    }
+    y_name, _ = get_puzzle_for_date(day - timedelta(days=1), names, salt="classic")
+    assert resp.yesterday.name == next(c.label for c in roster if c.name == y_name)
+
+    echoed = run(guess(ClassicGuessRequest(character_id=1), db=FakeSession(roster)))
+    assert echoed.guess.name == "Painted Renoir"
+
+    a_name, _ = get_puzzle_for_date(day, names, salt="classic")
+    answer = next(c for c in roster if c.name == a_name)
+    revealed = run(reveal(RevealRequest(guess_ids=[answer.id]), db=FakeSession(roster)))
+    assert revealed.name == answer.label
+
+
+def test_display_name_does_not_move_the_schedule(monkeypatch):
+    # The schedule must key on the frozen identity `name`, never on the label
+    # players see. "Zed" shown as "Alpha" sorts last by name but first by label,
+    # so keying on labels would pick a different character on this day.
+    roster = [
+        _char(1, "Brin"),
+        _char(2, "Cato"),
+        _char(3, "Dara"),
+        _char(4, "Zed", display_name="Alpha"),
+    ]
+    day = LAUNCH_DATE + timedelta(days=3)
+    by_name, _ = get_puzzle_for_date(day, tuple(c.name for c in roster), salt="classic")
+    by_label, _ = get_puzzle_for_date(day, tuple(c.label for c in roster), salt="classic")
+    label_pick = next(c for c in roster if c.label == by_label)
+    assert label_pick.name != by_name  # the test only bites if the two differ
+
+    _freeze_today(monkeypatch, day)
+    answer = next(c for c in roster if c.name == by_name)
+    right = run(guess(ClassicGuessRequest(character_id=answer.id), db=FakeSession(roster)))
+    wrong = run(guess(ClassicGuessRequest(character_id=label_pick.id), db=FakeSession(roster)))
+    assert right.is_correct is True
+    assert wrong.is_correct is False

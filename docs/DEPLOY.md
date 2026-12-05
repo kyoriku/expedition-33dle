@@ -170,7 +170,10 @@ The rows below are the instances that cost real time.
 
 **Frozen forever** (any change reshuffles every historical daily answer):
 roster names (add/remove/rename in any mode), `SHUFFLE_SEED`, the per-mode
-salts, `LAUNCH_DATE`, the scheduling algorithm.
+salts, `LAUNCH_DATE`, the scheduling algorithm. To change the name players see
+for a Classic character, set its `display_name` instead (see
+[server/data/README.md](../server/data/README.md#seeding-model)); that is an
+attribute edit.
 
 **Also frozen forever**: the localStorage key prefix `expedition33dle:` in
 `client/src/lib/storage.ts`. Different mechanism, same finality — the data
@@ -199,8 +202,9 @@ cd server && DATABASE_URL=postgresql+asyncpg://x:x@localhost/x \
   uv run --no-sync python -c "from app.services.scheduling_guard import compute_scheduling_fingerprint as c; print(c())"
 ```
 
-**Freely editable live**: every attribute value and every image — reseed
-(deploy) and, for a replaced image, purge its URL from Cloudflare's cache.
+**Freely editable live**: every attribute value (including `display_name`) and
+every image — reseed (deploy) and, for a replaced image, purge its URL from
+Cloudflare's cache.
 
 **Additive any time**: logging, rate limiting, security headers.
 
