@@ -162,6 +162,20 @@ body {
   opacity: 0.55;
 }
 
+/* Header wordmark on phones: it never wraps, and it scales with the viewport
+   so the game pages' №/stats/? cluster fits beside it. It caps at 1.25rem
+   (the old text-xl) from about 430px; md:/lg: sizes take over from 768px.
+   The slope and offset come from rendering the real fonts at 320-430px with
+   a four-digit puzzle number, less ~0.7px of headroom for platform font
+   differences. The 0.75rem floor (reached below ~337px) is about where the
+   wordmark is as wide as the ✦ Clair Obscur ✦ line above it: any smaller
+   gains no room, so on the narrowest phones the cluster drops to its own row
+   (the header's flex-wrap) rather than the wordmark shrinking further. */
+@utility text-wordmark {
+  font-size: clamp(0.75rem, calc(8.9vw - 18px), 1.25rem);
+  line-height: 1.75rem;
+}
+
 /* Status glyphs (✓ ≈ ✗) aren't in the OFL text fonts, so they fall back to
    whatever the inherited family resolves to — serif in the grid, sans in the
    legend. Pin them to one system stack so they render identically everywhere. */
