@@ -12,7 +12,6 @@ import LastTryBase from "../components/LastTryBase";
 import AnswerRevealBase from "../components/AnswerRevealBase";
 import HowToPlayBase from "../components/HowToPlayBase";
 import { WEAPONS_GRID_TEMPLATE } from "../lib/gridTemplates";
-import { inBounds, tightenBounds, type Bounds } from "../lib/constraints";
 import { WEAPONS_ATTRIBUTES } from "../lib/attributes";
 import StatsBlock from "../components/StatsBlock";
 import Histogram from "../components/Histogram";
@@ -88,47 +87,6 @@ function Centered({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-// ── PROTOTYPE: constraint-propagation autocomplete ───────────────────────────
-// Narrow the suggestion roster to weapons consistent with every confirmed
-// EXACT-match (green) column and the coarse act window the ▲▼ Act feedback
-// implies. Display-only over data the page already holds — the answer always
-// satisfies its own feedback, so this can never hide it. Equality columns:
-// wielder (green = full set match), element, source. NOT the set/partial
-// (scaling_stats) column, and deliberately NOT the fine-grained max_power
-// window: acts are three values a player tracks in their head, but
-// auto-filtering 41 distinct power values did the deduction for them and made
-// the game too easy. To revert: delete this block + the suggestItems memo and
-// restore items={today.weapons}.
-type WeaponConstraints = {
-  wielder?: string[];
-  element?: string;
-  source?: string;
-  act_introduced?: Bounds;
-};
-
-function deriveConstraints(guesses: WeaponGuessResponse[]): WeaponConstraints {
-  const c: WeaponConstraints = {};
-  for (const { guess, feedback } of guesses) {
-    if (feedback.wielder === "match") c.wielder = guess.wielder; // exact set
-    if (feedback.element === "match") c.element = guess.element;
-    if (feedback.source === "match") c.source = guess.source;
-    c.act_introduced = tightenBounds(c.act_introduced, guess.act_introduced, feedback.act_introduced);
-  }
-  return c;
-}
-
-const sameSet = (a: string[], b: string[]) =>
-  a.length === b.length && [...a].sort().join(" ") === [...b].sort().join(" ");
-
-function matchesConstraints(w: Weapon, c: WeaponConstraints): boolean {
-  if (c.element !== undefined && w.element !== c.element) return false;
-  if (c.source !== undefined && w.source !== c.source) return false;
-  if (c.wielder !== undefined && !sameSet(w.wielder, c.wielder)) return false;
-  if (!inBounds(w.act_introduced, c.act_introduced)) return false;
-  return true;
-}
-// ── end PROTOTYPE ────────────────────────────────────────────────────────────
 
 /** Pre-game chrome: the header bar (without the puzzle/stats cluster, which needs
  *  loaded data) above a centered status message — keeps the header visible during
@@ -294,16 +252,6 @@ function Game({ today }: { today: WeaponTodayResponse }) {
     [guesses],
   );
 
-  // PROTOTYPE (see deriveConstraints above): filter suggestions to weapons that
-  // satisfy every green so far. Defensive fallback to the full roster if that ever
-  // empties mid-game (shouldn't — the answer satisfies its own greens).
-  const suggestItems = useMemo(() => {
-    const filtered = today.weapons.filter((w) =>
-      matchesConstraints(w, deriveConstraints(guesses)),
-    );
-    return filtered.length ? filtered : today.weapons;
-  }, [guesses, today.weapons]);
-
   const shareText = useMemo(
     () =>
       status === "in_progress"
@@ -387,7 +335,7 @@ function Game({ today }: { today: WeaponTodayResponse }) {
             {remaining} {remaining === 1 ? "guess" : "guesses"} left
           </p>
           <GuessInput
-            items={suggestItems}
+            items={today.weapons}
             guessedIds={guessedIds}
             disabled={guessMutation.isPending}
             onSubmit={handleGuess}
