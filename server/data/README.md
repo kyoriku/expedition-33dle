@@ -41,6 +41,16 @@ days' answers, update `EXPECTED_COUNTS`, and only then `ALLOW_SEED_PRUNE=1` if
 the change also removes entries. (See the `upsert_<category>` functions and
 the `MODES`-driven `prune_all` in `scripts/seed.py`.)
 
+**To change the name players see, set `display_name` instead of renaming**
+(Classic characters only; optional). The API serves it in place of `name`
+wherever a character appears, and the dropdown sorts by it, while `name` stays
+the identity key and the schedule's input. That makes it an ordinary attribute
+edit: no count change, no prune, no reshuffle. Remove it to show `name` again.
+The seed rejects a blank, untrimmed, invisible or non-NFC value, one equal to
+`name`, any key that isn't a column (so a misspelled `display_name` fails
+instead of vanishing), and any two characters that would show players the
+same name.
+
 ## Daily puzzle
 
 The daily puzzle is **not** stored — `app/services/scheduling.py`

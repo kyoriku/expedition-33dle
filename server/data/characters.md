@@ -10,7 +10,8 @@ Fields appear in schema order:
 
 | Field | Type | Maps to |
 |---|---|---|
-| `name` | string | `characters.name` (unique) |
+| `name` | string | `characters.name` (unique) — identity key and schedule input; never edit while live |
+| `display_name` | string, optional | `characters.display_name` — shown to players instead of `name` (see [README.md](README.md#seeding-model)) |
 | `gender` | string | `characters.gender` — `male` \| `female` \| `unknown` |
 | `role` | string (closed set) | `characters.role` (NOT NULL) — gameplay role |
 | `weapon` | string | `characters.weapon` (NOT NULL) |
@@ -63,6 +64,12 @@ Dessendres carry `Dessendre Family` / `Painted Dessendre Family`; their creation
 (Axons, Nevrons) are `Independent` regardless of who made them or which side they
 fight for. Scored as a set: full overlap = match, partial overlap = partial,
 none = miss.
+
+**Painted and real Dessendres read differently.** The real family carry the
+surname (`Renoir Dessendre`, `Clea Dessendre`, …). A painted copy that would
+otherwise share a first name with one of them is shown as `Painted <name>`
+through `display_name` (Renoir, Clea); its `name` keeps the original value.
+The Paintress keeps her title.
 
 **act_introduced** — party members get the act they become playable (Verso 1,
 Monoco 2). NPCs and bosses get the act of first appearance. The Prologue

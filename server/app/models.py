@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import Optional
 
-from sqlalchemy import Integer, String
+from sqlalchemy import Integer, String, func
 from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -16,6 +17,11 @@ class Character(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(64), unique=True)
+    # Player-facing override for `name`. `name` is the frozen identity and the
+    # daily schedule's input, so renaming it reshuffles every answer; set this
+    # instead to change what players see. Served as CharacterRead.name through
+    # `label`; NULL shows `name`.
+    display_name: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     gender: Mapped[str] = mapped_column(String(16))  # male | female | unknown
     role: Mapped[str] = mapped_column(String(64))  # class/role; avoids `class` keyword
     weapon: Mapped[str] = mapped_column(String(64))
@@ -32,6 +38,16 @@ class Character(Base):
     # Portrait filename served from client/public/portraits/<image>; nullable so
     # the UI falls back to a monogram when art is missing.
     image: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+
+    @hybrid_property
+    def label(self) -> str:
+        """What players see: display_name when set, otherwise name."""
+        return self.display_name or self.name
+
+    @label.inplace.expression
+    @classmethod
+    def _label_expression(cls):
+        return func.coalesce(cls.display_name, cls.name)
 
 
 class Picto(Base):

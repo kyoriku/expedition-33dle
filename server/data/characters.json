@@ -109,6 +109,7 @@
   },
   {
     "name": "Renoir",
+    "display_name": "Painted Renoir",
     "gender": "Male",
     "role": "Boss",
     "weapon": "Cane",
@@ -133,6 +134,7 @@
   },
   {
     "name": "Clea",
+    "display_name": "Painted Clea",
     "gender": "Female",
     "role": "Optional Boss",
     "weapon": "Hybrid",

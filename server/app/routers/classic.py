@@ -37,8 +37,11 @@ async def _today_character(
     consulted.
     """
     today_date = datetime.now(timezone.utc).date()
+    # Ordered by what players see (display_name, else name) for the dropdown.
+    # Display order only: the schedule below is keyed on the identity names,
+    # which get_puzzle_for_date sorts itself.
     all_characters = list(
-        (await db.scalars(select(Character).order_by(Character.name))).all()
+        (await db.scalars(select(Character).order_by(Character.label))).all()
     )
     if not all_characters:
         raise HTTPException(
