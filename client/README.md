@@ -57,7 +57,6 @@ src/
                       share.ts        emoji-grid share text
                       menuStatus.ts   per-mode menu status line
                       attributes.ts   attribute display config
-                      constraints.ts  directional-feedback bounds for filtering
                       gridTemplates.ts per-mode CSS grid templates
                       usePageTitle.ts per-route document.title hook
                       time.ts         UTC day helpers

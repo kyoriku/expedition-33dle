@@ -38,9 +38,8 @@ export default function GuessInput<T extends NamedItem>({
 
   const trimmed = query.trim();
   // The dropdown opens on focus (not only on typing), so an empty query shows the
-  // full still-valid candidate pool — exactly the `items` passed in (e.g. Weapons'
-  // constraint-narrowed list), with already-guessed excluded. Typing narrows by
-  // name on top.
+  // full roster passed in as `items`, minus entries already guessed. Typing filters
+  // by name on top.
   const suggestions = items.filter(
     (item) =>
       !guessedIds.has(item.id) &&
