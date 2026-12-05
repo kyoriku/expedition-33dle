@@ -46,8 +46,10 @@ the `MODES`-driven `prune_all` in `scripts/seed.py`.)
 wherever a character appears, and the dropdown sorts by it, while `name` stays
 the identity key and the schedule's input. That makes it an ordinary attribute
 edit: no count change, no prune, no reshuffle. Remove it to show `name` again.
-The seed rejects a blank or untrimmed value, one equal to `name`, and any two
-characters that would show players the same name.
+The seed rejects a blank, untrimmed, invisible or non-NFC value, one equal to
+`name`, any key that isn't a column (so a misspelled `display_name` fails
+instead of vanishing), and any two characters that would show players the
+same name.
 
 ## Daily puzzle
 

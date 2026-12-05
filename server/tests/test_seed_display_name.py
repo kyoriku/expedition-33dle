@@ -72,11 +72,31 @@ def test_display_name_is_optional():
 
 
 @pytest.mark.parametrize(
-    "bad", ["", "   ", " Painted Clea", "Painted Clea ", 7, "x" * 65]
+    "bad",
+    [
+        "",
+        "   ",
+        " Painted Clea",
+        "Painted Clea ",
+        7,
+        "x" * 65,
+        "\u200b",  # zero-width space only: looks blank in the dropdown
+        "\ufeffPainted Clea",  # leading byte-order mark
+        "Painted\u00a0Clea",  # internal no-break space
+        "Painted\nClea",
+        "E\u0301ve\u0302que",  # NFD: renders like the NFC name but compares unequal
+    ],
 )
 def test_malformed_display_name_is_rejected(bad):
     with pytest.raises(ValueError, match="display_name"):
         validate_characters([_row("Clea", display_name=bad)])
+
+
+def test_misspelled_key_is_rejected():
+    # The multi-row upsert takes its columns from the first row, so a misspelled
+    # key on any later row would otherwise be dropped without an error.
+    with pytest.raises(ValueError, match="unknown field"):
+        validate_characters([_row("Renoir"), _row("Verso", displayName="Painted Verso")])
 
 
 def test_display_name_equal_to_name_is_rejected():
@@ -91,6 +111,8 @@ def test_display_name_equal_to_name_is_rejected():
         [_row("Renoir Dessendre"), _row("Renoir", display_name="Renoir Dessendre")],
         # two display names that differ only in case
         [_row("Renoir", display_name="Painted"), _row("Clea", display_name="painted")],
+        # a look-alike that only NFKC folds together (fullwidth R)
+        [_row("Renoir"), _row("Clea", display_name="\uff32enoir")],
     ],
 )
 def test_duplicate_shown_name_is_rejected(rows):

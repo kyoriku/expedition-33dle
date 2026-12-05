@@ -27,6 +27,7 @@ import asyncio
 import json
 import os
 import sys
+import unicodedata
 from pathlib import Path
 from typing import get_args
 
@@ -246,10 +247,14 @@ def validate_characters(rows: list[dict]) -> None:
     reuses the shared Element taxonomy. element may be empty; affiliation is non-empty
     by convention ("Independent" is the explicit no-faction sentinel).
 
-    display_name is optional; when set it must be a trimmed, non-empty string that
-    fits the column and differs from `name`. Every label (display_name, else
-    name) must be unique ignoring case, or the dropdown would show two
-    indistinguishable entries.
+    Every key must be a Character column: the multi-row upsert takes its columns
+    from the first row and silently ignores extra keys, so a misspelled optional
+    key (say "displayName") would otherwise vanish without an error.
+
+    display_name is optional; when set it must be trimmed, printable,
+    NFC-normalized text that fits the column and differs from `name`. Every
+    label (display_name, else name) must be unique after NFKC normalization and
+    case folding, or the dropdown would show two entries that look the same.
     """
     enums = {
         "gender": set(get_args(CharacterGender)),
@@ -258,27 +263,39 @@ def validate_characters(rows: list[dict]) -> None:
     }
     elements = set(get_args(Element))
     affiliations = set(get_args(CharacterAffiliation))
+    columns = {c.name for c in Character.__table__.columns} - {"id"}
     seen_labels: dict[str, str] = {}
 
     for r in rows:
         name = r.get("name", "<unnamed>")
+        unknown = set(r) - columns
+        if unknown:
+            raise ValueError(f"{name}: unknown field(s) {sorted(unknown)}")
         display = r.get("display_name")
         if display is not None:
-            if not isinstance(display, str) or not display.strip() or display != display.strip():
+            if (
+                not isinstance(display, str)
+                or not display.strip()
+                or display != display.strip()
+                or not display.isprintable()
+                or unicodedata.normalize("NFC", display) != display
+            ):
                 raise ValueError(
-                    f"{name}: display_name must be a trimmed, non-empty string, got {display!r}"
+                    f"{name}: display_name must be trimmed, printable, NFC-normalized "
+                    f"text, got {display!r}"
                 )
             if len(display) > 64:
                 raise ValueError(f"{name}: display_name is longer than 64 characters")
             if display == name:
                 raise ValueError(f"{name}: display_name equals name; remove it")
         label = display or name
-        if label.casefold() in seen_labels:
+        label_key = unicodedata.normalize("NFKC", label).casefold()
+        if label_key in seen_labels:
             raise ValueError(
                 f"{name}: players would see {label!r}, already shown for "
-                f"{seen_labels[label.casefold()]}"
+                f"{seen_labels[label_key]}"
             )
-        seen_labels[label.casefold()] = name
+        seen_labels[label_key] = name
         for field, allowed in enums.items():
             if r[field] not in allowed:
                 raise ValueError(f"{name}: invalid {field}={r[field]!r}")
