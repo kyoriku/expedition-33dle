@@ -62,7 +62,9 @@ app.include_router(weapons.router)
 app.include_router(bosses.router)
 
 
-@app.get("/api/health")
+# HEAD too: UptimeRobot (and most uptime monitors) probe with HEAD, and a
+# GET-only route answers it 405 — a false "down". uvicorn strips the body.
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health():
     return {"status": "ok"}
 
