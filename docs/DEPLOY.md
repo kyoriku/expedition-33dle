@@ -204,7 +204,10 @@ cd server && DATABASE_URL=postgresql+asyncpg://x:x@localhost/x \
 
 **Freely editable live**: every attribute value (including `display_name`) and
 every image — reseed (deploy) and, for a replaced image, purge its URL from
-Cloudflare's cache.
+Cloudflare's cache. One timing catch: players' browsers keep the feedback each
+guess got, so an edit that changes how any guess scores against today's answer
+contradicts rows they already have. Deploy such an edit just after 00:00 UTC,
+or on a day whose answer it doesn't affect.
 
 **Additive any time**: logging, rate limiting, security headers.
 
