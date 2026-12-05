@@ -76,7 +76,9 @@ rows) plus Maelle, who is the real Alicia reborn in Lumière.
 surname (`Renoir Dessendre`, `Clea Dessendre`, …). A painted copy that would
 otherwise share a first name with one of them is shown as `Painted <name>`
 through `display_name` (Renoir, Clea); its `name` keeps the original value.
-The Paintress keeps her title.
+Verso is the exception: the protagonist stays `Verso`, because the guess
+dropdown lists the whole roster before anyone guesses and `Painted Verso` would
+spoil the end-of-Act-II reveal. The Paintress keeps her title.
 
 **act_introduced** — party members get the act they become playable (Verso 1,
 Monoco 2). NPCs and bosses get the act of first appearance. The Prologue
