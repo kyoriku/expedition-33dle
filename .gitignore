@@ -25,6 +25,7 @@ Thumbs.db
 
 # Claude
 CLAUDE.md
+.claude/
 
 # Docs
 docs/public.md
