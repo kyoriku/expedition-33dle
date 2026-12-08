@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_STATS, isPreviousDay, recordGame } from "./stats";
+import {
+  BOSSES_MAX_GUESSES,
+  CLASSIC_MAX_GUESSES,
+  EMPTY_BOSSES_STATS,
+  EMPTY_PICTO_STATS,
+  EMPTY_STATS,
+  EMPTY_WEAPONS_STATS,
+  PICTOS_MAX_GUESSES,
+  WEAPONS_MAX_GUESSES,
+  isPreviousDay,
+  recordGame,
+} from "./stats";
+
+describe("empty stats", () => {
+  // loadStats discards stored stats whose distribution length differs from the
+  // cap, so an empty-stats bucket count that drifts from it would wipe them.
+  it("has one guess-distribution bucket per allowed guess in every mode", () => {
+    expect(EMPTY_STATS.guess_distribution).toEqual(Array(CLASSIC_MAX_GUESSES).fill(0));
+    expect(EMPTY_PICTO_STATS.guess_distribution).toEqual(Array(PICTOS_MAX_GUESSES).fill(0));
+    expect(EMPTY_WEAPONS_STATS.guess_distribution).toEqual(Array(WEAPONS_MAX_GUESSES).fill(0));
+    expect(EMPTY_BOSSES_STATS.guess_distribution).toEqual(Array(BOSSES_MAX_GUESSES).fill(0));
+  });
+});
 
 describe("isPreviousDay", () => {
   it("is true only for exactly one calendar day before (UTC)", () => {
