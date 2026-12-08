@@ -64,7 +64,10 @@ app.include_router(bosses.router)
 
 # HEAD too: UptimeRobot (and most uptime monitors) probe with HEAD, and a
 # GET-only route answers it 405 — a false "down". uvicorn strips the body.
-@app.api_route("/api/health", methods=["GET", "HEAD"])
+# Two routes, not one api_route(methods=["GET", "HEAD"]): a multi-method route
+# gets one operation id for all its methods, a duplicate in the schema.
+@app.get("/api/health")
+@app.head("/api/health")
 def health():
     return {"status": "ok"}
 
