@@ -1,24 +1,23 @@
 import type { Stats } from "./types";
 
-export const EMPTY_STATS: Stats = {
+/** Empty stats with an n-bucket guess distribution (n = the mode's max guesses). */
+const emptyStatsFor = (n: number): Stats => ({
   played: 0,
   won: 0,
   current_streak: 0,
   max_streak: 0,
-  guess_distribution: [0, 0, 0, 0, 0, 0],
+  guess_distribution: Array(n).fill(0),
   last_played_puzzle_number: null,
   last_played_date: null,
-};
-
-/** EMPTY_STATS with an n-bucket guess distribution (n = the mode's max guesses). */
-const emptyStatsFor = (n: number): Stats => ({
-  ...EMPTY_STATS,
-  guess_distribution: Array(n).fill(0),
 });
 
-// Classic guess cap — single source of truth (mirrors PICTOS_MAX_GUESSES below),
-// shared by ClassicPage's win/lose check, the HowToPlay copy, and the menu card.
+// Classic guess cap — single source of truth (mirrors PICTOS_MAX_GUESSES below).
+// Drives ClassicPage's win/lose check, the HowToPlay copy, the empty-stats bucket
+// count, the stored-stats length validation, and the menu card. The backend does
+// NOT ship this in /today — keep it in sync with CLASSIC_MAX_GUESSES on the server.
 export const CLASSIC_MAX_GUESSES = 6;
+
+export const EMPTY_STATS: Stats = emptyStatsFor(CLASSIC_MAX_GUESSES);
 
 // Pictos guess cap — single source of truth. Drives the win/lose check in
 // PictosPage, the "in N tries" HowToPlay copy, the empty-stats bucket count, and
