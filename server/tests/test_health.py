@@ -52,3 +52,16 @@ def test_health_head_returns_200():
     # layer, which an in-process ASGI call never reaches.
     status, _ = _request("HEAD", "/api/health")
     assert status == 200
+
+
+def test_schema_operation_ids_are_unique():
+    # A multi-method route (api_route with GET and HEAD) gives every method the
+    # same operation id; FastAPI only warns, so assert it here.
+    import app.main
+
+    ids = [
+        op["operationId"]
+        for item in app.main.app.openapi()["paths"].values()
+        for op in item.values()
+    ]
+    assert len(ids) == len(set(ids))
